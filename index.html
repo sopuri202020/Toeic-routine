@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>토익 암기 루틴</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="암기 루틴">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: #000; height: 100%; overflow: hidden; }
+  body {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .app::-webkit-scrollbar { display: none; }
+  main, .routines, .next { scroll-snap-align: start; scroll-snap-stop: always; }
+  .next { height: 100%; }
+  .routines {
+    height: 100%;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .routines::-webkit-scrollbar { display: none; }
+  .page {
+    position: relative;
+    flex: 0 0 100%;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 24px;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  h2 {
+    transform: translate(calc(var(--r, 0) * 224px - var(--q, 0) * 224px), calc(var(--e, 0) * 128px - var(--p, 0) * 120px));
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    word-break: keep-all;
+  }
+  main {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .scroll {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(env(safe-area-inset-bottom) + 32px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: #8e8e93;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 14px;
+  }
+  .scroll svg { overflow: visible; transform: translateY(calc(var(--p, 0) * -64px)); }
+  .scroll path:nth-child(1) { transform: translateY(calc(var(--p, 0) * -112px)); }
+  .scroll path:nth-child(2) { transform: translateY(calc(var(--p, 0) * -40px)); }
+  .scroll span { display: block; transform: translateY(calc(var(--p, 0) * -40px)); }
+  .scroll path, .scroll span { opacity: 0.32; animation: flow 1.6s ease-in-out infinite; }
+  .scroll path:nth-child(3) { animation-delay: 0.2s; }
+  .scroll path:nth-child(2) { animation-delay: 0.4s; }
+  .scroll path:nth-child(1) { animation-delay: 0.6s; }
+  @keyframes flow {
+    0%, 70%, 100% { opacity: 0.32; }
+    35% { opacity: 1; }
+  }
+  .swipe {
+    pointer-events: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+    padding-right: 18px;
+    color: #8e8e93;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 14px;
+  }
+  .swipe svg { margin-right: 16px; overflow: visible; transform: translate(calc(var(--r, 0) * 288px + var(--s, 0) * 192px - var(--q, 0) * 64px), calc(var(--e, 0) * 64px - var(--p, 0) * 176px)); }
+  .swipe path:nth-child(1) { transform: translateX(calc(var(--q, 0) * -112px)); }
+  .swipe path:nth-child(2) { transform: translateX(calc(var(--r, 0) * 40px - var(--q, 0) * 40px)); }
+  .swipe path:nth-child(3) { transform: translateX(calc(var(--r, 0) * 112px)); }
+  .swipe span { transform: translate(calc(var(--r, 0) * 288px + var(--s, 0) * 192px - var(--q, 0) * 40px), calc(var(--e, 0) * 176px - var(--p, 0) * 64px)); }
+  .swipe path, .swipe span { opacity: 0.32; animation: flow 1.6s ease-in-out infinite; }
+  .swipe path:nth-child(3) { animation-delay: 0.2s; }
+  .swipe path:nth-child(2) { animation-delay: 0.4s; }
+  .swipe path:nth-child(1) { animation-delay: 0.6s; }
+  .count {
+    flex-shrink: 0;
+    width: 120px;
+    height: 144px;
+    padding: 48px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scroll-padding: 48px 0;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
+    mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    transform: translate(calc(var(--s, 0) * 128px - var(--q, 0) * 176px), calc(var(--e, 0) * 192px - var(--p, 0) * 64px));
+  }
+  .count::-webkit-scrollbar { display: none; }
+  .count div {
+    height: 48px;
+    line-height: 48px;
+    text-align: center;
+    color: #fff;
+    font-size: 26px;
+    font-weight: 700;
+    scroll-snap-align: center;
+    opacity: calc(1 - var(--a, 0) * 0.55);
+    transform: perspective(300px) rotateX(calc(var(--d, 0) * -30deg)) scale(calc(1 - var(--a, 0) * 0.3));
+  }
+  .start { align-items: center; gap: 24px; }
+  .start h2 { transform: translate(calc(var(--s, 0) * 64px - var(--q, 0) * 224px), calc(var(--e, 0) * 128px - var(--p, 0) * 120px)); }
+  .quiz { align-items: center; gap: 16px; }
+  .meaning {
+    min-height: 48px;
+    color: #8e8e93;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 17px;
+    line-height: 24px;
+    text-align: center;
+    white-space: pre-line;
+    word-break: keep-all;
+    transform: translate(calc(var(--s, 0) * 96px), calc(var(--e, 0) * 160px - var(--p, 0) * 96px));
+  }
+  .quiz h2 { font-size: 32px; transform: translate(calc(var(--s, 0) * 64px), calc(var(--e, 0) * 128px - var(--p, 0) * 120px)); }
+  .quiz h2.result { font-size: 20px; }
+  .choices {
+    position: relative;
+    flex-shrink: 0;
+    width: 280px;
+    height: 200px;
+    transform: translate(calc(var(--s, 0) * 128px), calc(var(--e, 0) * 192px - var(--p, 0) * 64px));
+  }
+  .choices button {
+    position: absolute;
+    transition: transform 0.12s;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid #3a3a3c;
+    background: #000;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  .choices button.right { background: #30d158; border-color: #30d158; color: #000; }
+  .choices button.wrong { background: #ff453a; border-color: #ff453a; color: #000; }
+  .choices.done, .quiz.finished .meaning, .quiz.finished .score, .quiz.finished .choices { display: none; }
+  .score {
+    color: #8e8e93;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 15px;
+    transform: translate(calc(var(--s, 0) * 32px), calc(var(--e, 0) * 96px - var(--p, 0) * 144px));
+  }
+  .missed {
+    width: 100%;
+    max-height: 55%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    list-style: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    transform: translate(calc(var(--s, 0) * 128px), calc(var(--e, 0) * 192px - var(--p, 0) * 64px));
+  }
+  .missed[hidden] { display: none; }
+  .missed li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid #1c1c1e;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .missed li span:last-child { color: #8e8e93; font-weight: 400; white-space: nowrap; }
+  .notes .missed li:not(.none) {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+  .missed li.back { transition: transform 0.2s ease-out, opacity 0.2s ease-out; }
+  .missed li.none { justify-content: center; border: 0; color: #8e8e93; font-weight: 400; }
+  .choices button:nth-of-type(1) { left: 2px; top: 114px; }
+  .choices button:nth-of-type(2) { left: 35px; top: 35px; }
+  .choices button:nth-of-type(3) { left: 114px; top: 2px; }
+  .choices button:nth-of-type(4) { left: 193px; top: 35px; }
+  .choices button:nth-of-type(5) { left: 226px; top: 114px; }
+  .choices button.picked { background: #fff; border-color: #fff; color: #000; }
+  .choices button.aim { border-color: #fff; transform: scale(1.2); }
+  .choices button.aim:not(.picked) { background: #2c2c2e; }
+  .stick {
+    position: absolute;
+    left: 88px;
+    top: 88px;
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+    border: 1px solid #3a3a3c;
+    background: #111;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+  .knob {
+    position: absolute;
+    left: 25px;
+    top: 25px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s ease-out;
+  }
+  .stick.held .knob { transition: none; }
+  .notes { align-items: center; gap: 16px; }
+  .notes h2 { transform: translate(calc(var(--s, 0) * -64px), calc(var(--e, 0) * 128px - var(--p, 0) * 120px)); }
+  .notes .missed { max-height: 65%; transform: translate(calc(var(--s, 0) * -128px), calc(var(--e, 0) * 192px - var(--p, 0) * 64px)); }
+  .swipe.rightward { align-items: flex-start; padding: 0 0 0 18px; }
+  .swipe.rightward svg { margin: 0 0 0 16px; transform: translate(calc(var(--r, 0) * 64px - var(--q, 0) * 288px), calc(var(--e, 0) * 64px - var(--p, 0) * 176px)); }
+  .swipe.rightward path:nth-child(1) { transform: translateX(calc(var(--r, 0) * 112px)); }
+  .swipe.rightward path:nth-child(2) { transform: translateX(calc(var(--r, 0) * 40px - var(--q, 0) * 40px)); }
+  .swipe.rightward path:nth-child(3) { transform: translateX(calc(var(--q, 0) * -112px)); }
+  .swipe.rightward span { transform: translate(calc(var(--r, 0) * 40px - var(--q, 0) * 288px), calc(var(--e, 0) * 176px - var(--p, 0) * 64px)); }
+  p {
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    word-break: keep-all;
+    padding: 0 24px;
+    transform: translateY(calc(var(--p, 0) * -224px));
+  }
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <p>오늘도 암기를 시작해 볼까요?</p>
+  <div class="scroll">
+    <svg width="56" height="36" viewBox="0 0 56 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l24-7 24 7"/><path d="M4 22l24-7 24 7"/><path d="M4 34l24-7 24 7"/></svg>
+    <span>스크롤 하기</span>
+  </div>
+</main>
+<section class="routines">
+  <div class="page notes">
+    <h2>틀린 단어</h2>
+    <ul class="missed" aria-label="누적된 틀린 단어"></ul>
+  </div>
+  <div class="page">
+    <h2>동사 형식 암기</h2>
+    <div class="swipe rightward">
+      <svg width="36" height="56" viewBox="0 0 36 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 4l7 24-7 24"/><path d="M14 4l7 24-7 24"/><path d="M2 4l7 24-7 24"/></svg>
+      <span>스크롤 하기</span>
+    </div>
+    <div class="swipe">
+      <svg width="36" height="56" viewBox="0 0 36 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l-7 24 7 24"/><path d="M22 4l-7 24 7 24"/><path d="M34 4l-7 24 7 24"/></svg>
+      <span>스크롤 하기</span>
+    </div>
+  </div>
+  <div class="page start">
+    <h2>몇 개를 암기하실 건가요?</h2>
+    <div class="count" role="listbox" aria-label="테스트할 단어 수" tabindex="0">
+      <div role="option" aria-selected="true">10개</div>
+      <div role="option" aria-selected="false">30개</div>
+      <div role="option" aria-selected="false">50개</div>
+      <div role="option" aria-selected="false">100개</div>
+      <div role="option" aria-selected="false">200개</div>
+      <div role="option" aria-selected="false">400개</div>
+    </div>
+    <div class="swipe">
+      <svg width="36" height="56" viewBox="0 0 36 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l-7 24 7 24"/><path d="M22 4l-7 24 7 24"/><path d="M34 4l-7 24 7 24"/></svg>
+      <span>스크롤 하기</span>
+    </div>
+  </div>
+  <div class="page quiz">
+    <div class="score" aria-live="polite"></div>
+    <h2 aria-live="polite"></h2>
+    <div class="meaning" aria-live="polite"></div>
+    <div class="choices">
+      <button type="button">1</button>
+      <button type="button">2</button>
+      <button type="button">3</button>
+      <button type="button">4</button>
+      <button type="button">5</button>
+      <div class="stick"><div class="knob"></div></div>
+    </div>
+    <ul class="missed" aria-label="틀린 단어" hidden></ul>
+  </div>
+</section>
+<section class="next"></section>
+</div>
+<script>
+  const app = document.querySelector('.app');
+  const screens = document.querySelectorAll('main, .routines');
+  app.addEventListener('scroll', () => {
+    const pos = app.scrollTop / app.clientHeight;
+    screens.forEach((screen, i) => {
+      if (i > 0) screen.style.setProperty('--e', 1 - Math.min(Math.max(pos - i + 1, 0), 1));
+      screen.style.setProperty('--p', Math.min(Math.max(pos - i, 0), 1));
+    });
+  }, { passive: true });
+  const routines = document.querySelector('.routines');
+  let pageIndex = 1;
+  routines.addEventListener('scroll', () => {
+    if (!routines.clientWidth) return;
+    pageIndex = Math.round(routines.scrollLeft / routines.clientWidth);
+    const pos = routines.scrollLeft / routines.clientWidth - 1;
+    const clamp = value => Math.min(Math.max(value, 0), 1);
+    const [wrongPage, first, start, page] = routines.children;
+    wrongPage.style.setProperty('--s', 1 - clamp(-pos));
+    first.style.setProperty('--r', clamp(-pos));
+    first.style.setProperty('--q', clamp(pos));
+    start.style.setProperty('--s', 1 - clamp(pos));
+    start.style.setProperty('--q', clamp(pos - 1));
+    page.style.setProperty('--s', 1 - clamp(pos - 1));
+    const visible = pos > 1.02;
+    if (visible && !inQuiz) prepareQuiz();
+    inQuiz = visible;
+  }, { passive: true });
+  // 처음에는 루틴 화면을 보여줌
+  new ResizeObserver(() => {
+    routines.scrollLeft = pageIndex * routines.clientWidth;
+  }).observe(routines);
+  const count = document.querySelector('.count');
+  const paint = () => {
+    const pos = count.scrollTop / 48;
+    [...count.children].forEach((item, i) => {
+      const d = Math.min(Math.max(i - pos, -1.5), 1.5);
+      item.style.setProperty('--d', d);
+      item.style.setProperty('--a', Math.min(Math.abs(d), 1));
+      item.setAttribute('aria-selected', String(i === Math.round(pos)));
+    });
+  };
+  count.addEventListener('scroll', paint, { passive: true });
+  paint();
+
+  // 형식별 동사 (1형식~5형식 순서)
+  const forms = [
+    'work=근무하다, 작동하다, 효과가 있다|apply=지원하다, 신청하다, 적용되다|arrive=도착하다|participate=(행사에) 참가하다|register=등록하다|rise=(가격·수치가) 상승하다|comply=(규정을) 준수하다|respond=응답하다, 대응하다|contribute=기여하다, 기부하다|occur=발생하다|take place=개최되다, 일어나다|depend=~에 달려 있다, 의존하다|specialize=~을 전문으로 하다|focus=집중하다, 중점을 두다|proceed=진행하다, 이동하다|expire=(계약·유효 기간이) 만료되다|deal=(문제를) 처리하다, 다루다|refer=참조하다, 언급하다|enroll=(강좌에) 등록하다|subscribe=(정기) 구독하다|collaborate=협력하다, 공동 작업하다|cooperate=협조하다|result=~을 초래하다, ~에서 비롯되다|account=(비율을) 차지하다, (이유를) 설명하다|consist=~로 구성되다|rely=의존하다, 신뢰하다|happen=발생하다|depart=출발하다|commute=통근하다|fall=(수치가) 하락하다|decline=감소하다, 하락하다|last=지속되다|function=작동하다, 역할을 하다|exist=존재하다|emerge=부상하다, 드러나다|arise=(문제가) 발생하다|retire=퇴직하다, 은퇴하다|resign=사임하다|merge=합병하다|negotiate=협상하다|communicate=의사소통하다|compete=경쟁하다|inquire=문의하다|complain=불만을 제기하다|adhere=(규정을) 준수하다, 고수하다|abide=(규칙을) 따르다|conform=(기준에) 부합하다|engage=참여하다, 종사하다|benefit=혜택을 보다, 이익을 얻다|lead=~로 이어지다|concentrate=집중하다|succeed=성공하다|fluctuate=(가격·수치가) 변동하다|vary=(~에 따라) 다르다, 다양하다|range=(범위가) ~에 이르다|differ=다르다|soar=급등하다|plunge=급락하다|thrive=번창하다|refrain=삼가다|object=반대하다|consent=동의하다|agree=동의하다, 합의하다|correspond=일치하다, 해당하다|interfere=방해하다, 간섭하다|cope=(어려움에) 대처하다|belong=~에 속하다, ~의 소유이다|disappear=사라지다|matter=중요하다|persist=지속되다',
+    'be=~이다|become=~이 되다|remain=여전히 ~인 상태이다|seem=~인 것 같다|stay=~한 상태를 유지하다|appear=~인 것처럼 보이다|look=~해 보이다|prove=~임이 판명되다|get=~해지다, ~하게 되다|feel=~하게 느끼다|keep=계속 ~한 상태이다|sound=~하게 들리다|turn out=~인 것으로 드러나다|grow=점점 ~해지다|turn=~하게 변하다|go=~한 상태가 되다|come=~한 상태가 되다|stand=~한 상태에 있다|run=(부족한 상태 등이) 되다|lie=~한 상태로 있다|taste=~한 맛이 나다|smell=~한 냄새가 나다',
+    'provide=제공하다|include=포함하다|receive=받다|submit=제출하다|attend=참석하다|announce=발표하다, 공지하다|contact=연락하다|need=필요로 하다|use=사용하다, 이용하다|review=검토하다|purchase=구매하다|order=주문하다|complete=완료하다, (서류를) 작성하다|increase=늘리다, 증가시키다|reduce=줄이다, 절감하다|improve=개선하다, 향상시키다|schedule=일정을 잡다|plan=계획하다|hold=개최하다, 보유하다|confirm=(예약을) 확정하다, 확인해 주다|update=갱신하다, 최신 정보를 알리다|present=제시하다, 발표하다|hire=고용하다, 채용하다|recommend=추천하다, 권장하다|discuss=논의하다|visit=방문하다|register=(상표 등을) 등록하다|sign=서명하다|reserve=예약하다, (권리를) 보유하다|cancel=취소하다|postpone=연기하다|deliver=배송하다, (연설을) 하다|ship=배송하다, 발송하다|replace=교체하다, 후임이 되다|repair=수리하다|install=설치하다|maintain=유지하다, (장비를) 정비하다|manage=관리하다, 경영하다|develop=개발하다|launch=출시하다, 착수하다|expand=확장하다, 확대하다|open=열다, 개업하다|close=닫다, (거래를) 마무리하다|accept=수락하다, 받아들이다|approve=승인하다|report=보고하다|prepare=준비하다|organize=(행사를) 준비하다, 조직하다|arrange=마련하다, 일정을 잡다|conduct=(조사를) 실시하다|achieve=달성하다|obtain=(허가를) 얻다, 입수하다|acquire=인수하다, 습득하다|produce=생산하다, 제시하다|manufacture=제조하다|distribute=배포하다, 유통하다|supply=공급하다|ensure=반드시 ~하게 하다, 보장하다|verify=(사실 여부를) 확인하다|inspect=점검하다, 검사하다|evaluate=평가하다|assess=평가하다, (금액을) 산정하다|examine=검토하다, 조사하다|analyze=분석하다|monitor=(지속적으로) 관찰하다, 감시하다|implement=시행하다|establish=설립하다, 확립하다|found=설립하다|promote=승진시키다, 홍보하다, 촉진하다|advertise=광고하다|attract=(고객을) 끌어들이다|retain=보유하다, 보관하다|secure=확보하다|exceed=초과하다, 넘어서다|meet=(요구·기한을) 충족하다, 맞추다|fulfill=(주문을) 처리하다, 이행하다|satisfy=(조건을) 충족하다, 만족시키다|address=(문제를) 다루다, 연설하다|handle=처리하다, 다루다|process=(주문·신청을) 처리하다|resolve=(문제를) 해결하다|solve=해결하다|reach=도달하다, (합의에) 이르다, 연락하다|approach=접근하다, 다가가다|access=접속하다, 이용하다|enter=들어가다, 입력하다|join=입사하다, 합류하다|leave=떠나다, 남기다|mention=언급하다|explain=설명하다|describe=설명하다, 묘사하다|suggest=제안하다, 시사하다|propose=제안하다|introduce=도입하다, 소개하다|indicate=나타내다, 표시하다|state=명시하다, 진술하다|specify=(구체적으로) 명시하다|clarify=명확히 하다|notify=통지하다|inform=알리다|apologize for=~에 대해 사과하다|reschedule=일정을 변경하다|extend=연장하다, (감사를) 표하다|renew=(계약·면허를) 갱신하다|revise=수정하다, 개정하다|modify=변경하다, 수정하다|adjust=조정하다|change=변경하다|upgrade=개선하다, (등급을) 높이다|enhance=향상시키다|boost=(매출을) 신장시키다|raise=인상하다, (자금을) 모으다|lower=낮추다, 인하하다|decrease=줄이다, 감소시키다|limit=제한하다|restrict=제한하다|prohibit=금지하다|prevent=방지하다, 막다|avoid=피하다|consult=상담하다, 참고하다|follow=(지시를) 따르다|observe=(규정을) 준수하다, 관찰하다|select=선정하다, 선택하다|choose=선택하다|determine=결정하다, 알아내다|decide=결정하다|finalize=최종 확정하다|anticipate=예상하다, 기대하다|estimate=추산하다, 견적을 내다|predict=예측하다|reimburse=(비용을) 상환하다|refund=환불하다|return=반품하다, 반납하다|exchange=교환하다|enclose=동봉하다|attach=첨부하다|forward=(메일·서류를) 전달하다|acknowledge=(수령을) 알리다, 인정하다|appreciate=감사하다, 높이 평가하다|welcome=환영하다|congratulate=축하하다|honor=(쿠폰·보증을) 인정해 주다, 기리다|recognize=(공로를) 인정하다, 표창하다|feature=특징으로 하다, 특별히 포함하다|display=진열하다, 전시하다|demonstrate=시연하다, 입증하다|exhibit=전시하다|host=주최하다|sponsor=후원하다|support=지원하다, 뒷받침하다|assist=돕다|accommodate=수용하다, (요청에) 부응하다|serve=(고객을) 응대하다, (음식을) 제공하다|operate=운영하다, (기계를) 조작하다|run=운영하다, (광고를) 게재하다|oversee=감독하다, 총괄하다|supervise=감독하다|coordinate=조율하다, 총괄하다|facilitate=원활하게 하다, 촉진하다|streamline=간소화하다, 효율화하다|consolidate=통합하다, (입지를) 강화하다|integrate=통합하다|incorporate=포함하다, 반영하다|comprise=~로 구성되다, 차지하다|contain=포함하다, 담고 있다|involve=수반하다, 포함하다|affect=영향을 미치다|influence=영향을 주다|impact=영향을 주다|generate=(수익을) 창출하다|earn=(수익·평판을) 얻다|gain=얻다|lose=잃다|save=절약하다, 저장하다|spend=(돈·시간을) 쓰다|invest=투자하다|fund=자금을 지원하다|finance=자금을 조달하다|allocate=(예산을) 할당하다, 배분하다|donate=기부하다|negotiate=(조건을) 협상하다|sign up for=~을 신청하다, 등록하다|fill out=(양식을) 작성하다|look for=찾다, 구하다|look forward to=~을 고대하다|carry out=수행하다, 실시하다|set up=설치하다, (일정을) 잡다|put off=미루다, 연기하다|turn down=거절하다, (소리를) 줄이다|reject=거절하다, 반려하다|refuse=거절하다|waive=(수수료를) 면제해 주다|exempt=면제하다|impose=(세금·제한을) 부과하다|enforce=(규정을) 시행하다|violate=위반하다|undergo=(공사·검사를) 받다, 겪다|undertake=(일을) 맡다, 착수하다|initiate=개시하다, 착수하다|commence=시작하다|resume=재개하다|discontinue=(생산·서비스를) 중단하다|suspend=(일시) 중단하다, 정직시키다|terminate=(계약을) 종료하다, 해지하다|pursue=추구하다, (경력을) 쌓다|seek=구하다, 찾다|recruit=(직원을) 모집하다|interview=면접하다, 인터뷰하다|train=교육하다|dismiss=해고하다, 일축하다|transfer=전근시키다, 이체하다|relocate=이전하다|renovate=개조하다, 보수하다|construct=건설하다|store=보관하다, 저장하다|stock=(상품을) 갖추다, 채우다|resemble=닮다|emphasize=강조하다|highlight=강조하다|outline=개요를 설명하다|compensate=보상하다|disclose=(정보를) 공개하다|compile=(자료를) 취합하다|certify=인증하다, 증명하다|withdraw=인출하다, 철회하다|deposit=예금하다, 입금하다|solicit=(의견·기부를) 요청하다|accumulate=축적하다, 적립하다|itemize=항목별로 작성하다|tailor=(요구에) 맞추다',
+    'offer=제공하다, 제안하다|give=주다|send=보내다|show=보여주다|tell=알려주다|award=(상·계약을) 수여하다|grant=(허가·권한을) 부여하다|pay=지불하다|bring=가져다주다|charge=(요금을) 청구하다|cost=(비용이) 들게 하다|issue=발급하다, 지급하다|assign=(업무를) 배정하다|email=이메일로 보내다|lend=빌려주다|owe=빚지고 있다|buy=사 주다|guarantee=보장하다|promise=약속하다|teach=가르쳐 주다|hand=건네주다|take=(시간이) 걸리게 하다|deny=(요청한 것을) 거부하다|afford=(기회를) 제공하다|allot=(시간·예산을) 할당하다|quote=(가격·견적을) 알려주다|mail=우편으로 보내다|fax=팩스로 보내다|loan=대여해 주다|sell=팔다|write=(편지를) 써 보내다|wish=(행운을) 빌어 주다',
+    'require=~하도록 요구하다|ask=~해 달라고 요청하다|allow=~하도록 허용하다|make=~하게 만들다|encourage=~하도록 권장하다|request=~하도록 요청하다|expect=~할 것으로 예상하다, 기대하다|invite=~하도록 청하다|remind=~할 것을 상기시키다|enable=~할 수 있게 하다|consider=~라고 여기다|help=~하도록 돕다|advise=~하도록 권고하다|find=~라고 알게 되다|permit=~하도록 허가하다|authorize=~할 권한을 부여하다|urge=~하도록 촉구하다|let=~하게 해 주다|want=~하기를 원하다|would like=~해 주기를 바라다|have=~하도록 시키다, ~되게 하다|get=~하도록 하다|keep=~한 상태로 유지하다|leave=~한 상태로 두다|name=~로 지명하다, 임명하다|appoint=~로 임명하다|call=~라고 부르다|elect=~로 선출하다|deem=~라고 간주하다|designate=~로 지정하다|nominate=~후보로 지명하다|persuade=~하도록 설득하다|convince=~하도록 설득하다|instruct=~하도록 지시하다|direct=~하도록 지시하다|prompt=~하도록 촉발하다|cause=~하게 하다, 야기하다|motivate=~하도록 동기를 부여하다|inspire=~하도록 고무하다|entitle=~할 자격을 부여하다|force=~하도록 강요하다|compel=~하지 않을 수 없게 하다|oblige=~할 의무를 지우다|forbid=~하는 것을 금지하다|warn=~하라고 경고하다|intend=~하도록 의도하다|render=~한 상태가 되게 하다|label=~라고 분류하다|see=~하는 것을 보다|hear=~하는 것을 듣다|watch=~하는 것을 지켜보다|notice=~하는 것을 알아차리다',
+  ];
+  // 단어 → [{ 형식, 뜻 }]
+  const answers = new Map();
+  forms.forEach((list, i) => list.split('|').forEach(entry => {
+    const [name, meaning] = entry.split('=');
+    answers.set(name, [...(answers.get(name) || []), { form: i + 1, meaning }]);
+  }));
+
+  const word = document.querySelector('.quiz h2');
+  const meaning = document.querySelector('.meaning');
+  const quizPage = document.querySelector('.quiz');
+  const score = document.querySelector('.score');
+  const missed = quizPage.querySelector('.missed');
+  const notes = document.querySelector('.notes .missed');
+  const choices = document.querySelector('.choices');
+  const buttons = [...choices.querySelectorAll('button')];
+  const stick = choices.querySelector('.stick');
+  const knob = stick.querySelector('.knob');
+  let quiz = null;
+  let inQuiz = false;
+  let timer = 0;
+
+  function prepareQuiz() {
+    const total = parseInt(count.querySelector('[aria-selected="true"]').textContent, 10);
+    if (quiz && quiz.total === total && quiz.index < total) return;
+    clearTimeout(timer);
+    const words = [...answers.keys()];
+    for (let i = words.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [words[i], words[j]] = [words[j], words[i]];
+    }
+    quiz = { total, words: words.slice(0, total), index: 0, score: 0, missed: [], locked: false };
+    showQuestion();
+  }
+
+  function showQuestion() {
+    const done = quiz.index >= quiz.total;
+    quiz.locked = false;
+    buttons.forEach(button => button.className = '');
+    meaning.textContent = '';
+    score.textContent = done ? '' : `${quiz.index + 1}/${quiz.total}`;
+    quizPage.classList.toggle('finished', done);
+    missed.hidden = !done;
+    if (done) {
+      missed.scrollTop = 0;
+      showMissed();
+    }
+    choices.classList.toggle('done', done);
+    word.classList.toggle('result', done);
+    word.textContent = done
+      ? `${quiz.total}개 중 ${quiz.score}개를 맞히셨습니다.`
+      : quiz.words[quiz.index];
+  }
+
+  // 누적된 틀린 단어 (기기에 저장)
+  const storeKey = 'toeic-routine-wrong';
+  let wrongWords = [];
+  try {
+    wrongWords = JSON.parse(localStorage.getItem(storeKey) || '[]').filter(name => answers.has(name));
+  } catch (error) {
+    wrongWords = [];
+  }
+
+  let remote = null;      // 아티팩트 저장소의 내 문서
+  let pending = [];       // 저장소를 불러오기 전에 생긴 변경
+  let dirty = false;
+  let writing = false;
+
+  function changeWrongWords(change) {
+    wrongWords = change(wrongWords);
+    if (!remote) pending.push(change);
+    saveWrongWords();
+  }
+
+  function saveWrongWords() {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(wrongWords));
+    } catch (error) {
+      // 기기에 저장할 수 없으면 아티팩트 저장소만 사용
+    }
+    dirty = true;
+    flush();
+  }
+
+  // 한 번에 하나씩 저장
+  async function flush() {
+    if (!remote || writing) return;
+    writing = true;
+    try {
+      while (dirty) {
+        dirty = false;
+        try {
+          await remote.set({ words: wrongWords });
+        } catch (error) {
+          if (error.code !== 'unavailable') throw error;
+          await remote.set({ words: wrongWords }); // 일시적인 오류는 한 번 더 시도
+        }
+      }
+    } catch (error) {
+      dirty = true; // 다음 변경 때 다시 저장
+    }
+    writing = false;
+  }
+
+  async function loadWrongWords() {
+    if (!window.claude) return;
+    try {
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      const id = db && user && await user.id();
+      if (!id) return;
+      const doc = db.collection(`data/users/${id}`).doc('wrong');
+      const snap = await doc.get();
+      if (snap.exists) {
+        const saved = (snap.data().words || []).filter(name => answers.has(name));
+        wrongWords = pending.reduce((words, change) => change(words), saved);
+      }
+      remote = doc;
+      showNotes();
+      if (!snap.exists || pending.length) saveWrongWords();
+      pending = [];
+    } catch (error) {
+      // 불러오지 못하면 기기에 저장된 목록을 사용
+    }
+  }
+
+  // 틀린 단어와 정답 형식 목록
+  function renderList(list, names, removable) {
+    const top = list.scrollTop;
+    const rows = names.map(name => {
+      const row = document.createElement('li');
+      const forms = answers.get(name).map(entry => entry.form).join(', ');
+      [name, `${forms}형식`].forEach(text => {
+        const cell = document.createElement('span');
+        cell.textContent = text;
+        row.append(cell);
+      });
+      if (removable) swipeToRemove(row, name);
+      return row;
+    });
+    if (!rows.length) {
+      const row = document.createElement('li');
+      row.className = 'none';
+      row.textContent = '틀린 단어가 없습니다.';
+      rows.push(row);
+    }
+    list.replaceChildren(...rows);
+    list.scrollTop = top;
+  }
+
+  const showMissed = () => renderList(missed, quiz.missed);
+  const showNotes = () => renderList(notes, wrongWords, true);
+
+  // 틀린 단어 화면에서 단어를 왼쪽이나 오른쪽으로 밀면 삭제
+  function swipeToRemove(row, name) {
+    let from = null;
+    let dx = 0;
+    let sideways = false;
+
+    function begin(point) {
+      from = { x: point.clientX, y: point.clientY };
+      dx = 0;
+      sideways = false;
+      row.classList.remove('back');
+    }
+
+    // 가로로 미는 중이면 true
+    function move(point) {
+      if (!from) return false;
+      const x = point.clientX - from.x;
+      const y = point.clientY - from.y;
+      if (!sideways) {
+        if (!x && !y) return false;
+        if (Math.abs(y) > Math.abs(x)) {
+          from = null; // 세로 움직임은 목록 스크롤
+          return false;
+        }
+        sideways = true;
+      }
+      dx = x;
+      row.style.transform = `translateX(${dx}px)`;
+      row.style.opacity = Math.max(1 - Math.abs(dx) / row.offsetWidth, 0.2);
+      return true;
+    }
+
+    function end(canRemove) {
+      if (!from) return;
+      from = null;
+      row.classList.add('back');
+      if (canRemove && Math.abs(dx) > 60) {
+        row.style.transform = `translateX(${Math.sign(dx) * 110}%)`;
+        row.style.opacity = 0;
+        row.style.pointerEvents = 'none';
+        changeWrongWords(words => words.filter(word => word !== name));
+        setTimeout(showNotes, 200);
+      } else {
+        row.style.transform = '';
+        row.style.opacity = '';
+      }
+    }
+
+    // 터치: 첫 움직임부터 화면 스크롤을 막아야 아이폰에서 밀 수 있음
+    row.addEventListener('touchstart', event => {
+      if (event.touches.length === 1) begin(event.touches[0]);
+    }, { passive: true });
+    row.addEventListener('touchmove', event => {
+      if (move(event.touches[0]) && event.cancelable) event.preventDefault();
+    }, { passive: false });
+    row.addEventListener('touchend', () => end(true));
+    row.addEventListener('touchcancel', () => end(false));
+
+    // 마우스
+    row.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse') return;
+      row.setPointerCapture(event.pointerId);
+      begin(event);
+    });
+    row.addEventListener('pointermove', event => {
+      if (event.pointerType === 'mouse') move(event);
+    });
+    row.addEventListener('pointerup', event => {
+      if (event.pointerType === 'mouse') end(true);
+    });
+    row.addEventListener('pointercancel', event => {
+      if (event.pointerType === 'mouse') end(false);
+    });
+  }
+
+  const answering = () => quiz && !quiz.locked && quiz.index < quiz.total;
+
+  // 번호 선택/해제 (여러 개 가능)
+  function toggle(i) {
+    if (!answering()) return;
+    buttons[i].classList.toggle('picked');
+  }
+
+  // 선택한 번호가 정답과 모두 일치해야 정답
+  function submit() {
+    if (!answering()) return;
+    const picked = buttons.map((button, i) => button.classList.contains('picked') ? i + 1 : 0).filter(Boolean);
+    if (!picked.length) return;
+    quiz.locked = true;
+    const entries = answers.get(quiz.words[quiz.index]);
+    const correct = entries.map(entry => entry.form);
+    const ok = picked.join() === correct.join();
+    if (ok) quiz.score++;
+    else {
+      const name = quiz.words[quiz.index];
+      quiz.missed.push(name);
+      changeWrongWords(words => [name, ...words.filter(word => word !== name)]);
+      showNotes();
+    }
+    buttons.forEach((button, i) => {
+      button.className = correct.includes(i + 1) ? 'right' : picked.includes(i + 1) ? 'wrong' : '';
+    });
+    meaning.textContent = entries.length === 1
+      ? entries[0].meaning
+      : entries.map(entry => `${entry.form}형식 · ${entry.meaning}`).join('\n');
+    timer = setTimeout(() => { quiz.index++; showQuestion(); }, ok ? 1800 : 2800);
+  }
+
+  buttons.forEach((button, i) => button.addEventListener('click', () => {
+    if (!answering()) return;
+    button.classList.add('picked');
+    button.blur();
+    submit();
+  }));
+
+  // 조이스틱: 번호 쪽으로 밀었다 놓으면 바로 채점
+  // 여러 개는 번호로 밀었다가 가운데로 돌아오면 담기고, 마지막 번호에서 놓으면 채점
+  let held = null;
+  let aim = -1;
+
+  function setAim(next) {
+    aim = next;
+    buttons.forEach((button, i) => button.classList.toggle('aim', i === aim));
+  }
+
+  function moveStick(event) {
+    if (event.pointerId !== held) return;
+    const box = stick.getBoundingClientRect();
+    const dx = event.clientX - (box.left + box.width / 2);
+    const dy = event.clientY - (box.top + box.height / 2);
+    const distance = Math.hypot(dx, dy);
+    const scale = distance > 36 ? 36 / distance : 1;
+    knob.style.transform = `translate(${dx * scale}px, ${dy * scale}px)`;
+    const angle = Math.atan2(-dy, dx) * 180 / Math.PI;
+    if (distance < 16) {
+      if (aim >= 0) toggle(aim);
+      setAim(-1);
+    } else if (distance > 24) {
+      const pointing = angle > -22.5 || angle < -157.5;
+      const folded = angle < -90 ? 180 : Math.max(angle, 0);
+      setAim(pointing && answering() ? Math.round((180 - folded) / 45) : -1);
+    }
+  }
+
+  function releaseStick(event, select) {
+    if (event.pointerId !== held) return;
+    held = null;
+    stick.classList.remove('held');
+    knob.style.transform = '';
+    const picked = aim;
+    setAim(-1);
+    if (!answering()) return;
+    if (!select) {
+      buttons.forEach(button => button.classList.remove('picked'));
+      return;
+    }
+    if (picked >= 0) buttons[picked].classList.add('picked');
+    submit();
+  }
+
+  stick.addEventListener('pointerdown', event => {
+    if (held !== null || !quiz || quiz.locked) return;
+    held = event.pointerId;
+    stick.setPointerCapture(held);
+    stick.classList.add('held');
+    moveStick(event);
+  });
+  stick.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
+  stick.addEventListener('contextmenu', event => event.preventDefault());
+  stick.addEventListener('pointermove', moveStick);
+  stick.addEventListener('pointerup', event => releaseStick(event, true));
+  stick.addEventListener('pointercancel', event => releaseStick(event, false));
+
+  showNotes();
+  loadWrongWords();
+</script>
+</body>
+</html>
