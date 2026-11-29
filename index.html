@@ -272,6 +272,9 @@
   .swipe.rightward path:nth-child(2) { transform: translateX(calc(var(--r, 0) * 40px - var(--q, 0) * 40px)); }
   .swipe.rightward path:nth-child(3) { transform: translateX(calc(var(--q, 0) * -112px)); }
   .swipe.rightward span { transform: translate(calc(var(--r, 0) * 40px - var(--q, 0) * 288px), calc(var(--e, 0) * 176px - var(--p, 0) * 64px)); }
+  .swipe.named span { width: 96px; text-align: center; white-space: nowrap; }
+  .swipe.named svg { margin-right: 30px; }
+  .swipe.rightward.named svg { margin: 0 0 0 30px; }
   p {
     color: #fff;
     font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
@@ -300,13 +303,13 @@
   </div>
   <div class="page">
     <h2>동사 형식 암기</h2>
-    <div class="swipe rightward">
+    <div class="swipe rightward named">
       <svg width="36" height="56" viewBox="0 0 36 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 4l7 24-7 24"/><path d="M14 4l7 24-7 24"/><path d="M2 4l7 24-7 24"/></svg>
-      <span>스크롤 하기</span>
+      <span>틀린 단어 복습</span>
     </div>
-    <div class="swipe">
+    <div class="swipe named">
       <svg width="36" height="56" viewBox="0 0 36 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l-7 24 7 24"/><path d="M22 4l-7 24 7 24"/><path d="M34 4l-7 24 7 24"/></svg>
-      <span>스크롤 하기</span>
+      <span>암기 테스트</span>
     </div>
   </div>
   <div class="page start">
