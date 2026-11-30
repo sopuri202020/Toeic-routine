@@ -30,8 +30,7 @@
     scrollbar-width: none;
   }
   .app::-webkit-scrollbar { display: none; }
-  main, .routines, .next { scroll-snap-align: start; scroll-snap-stop: always; }
-  .next { height: 100%; }
+  main, .routines { scroll-snap-align: start; scroll-snap-stop: always; }
   .routines {
     height: 100%;
     display: flex;
@@ -238,6 +237,9 @@
   .choices button.picked { background: #fff; border-color: #fff; color: #000; }
   .choices button.aim { border-color: #fff; transform: scale(1.2); }
   .choices button.aim:not(.picked) { background: #2c2c2e; }
+  .choices.two button { top: 104px; width: 72px; height: 72px; font-size: 17px; }
+  .choices.two button:nth-of-type(1) { left: 0; }
+  .choices.two button:nth-of-type(2) { left: 208px; }
   .stick {
     position: absolute;
     left: 88px;
@@ -342,7 +344,49 @@
     <ul class="missed" aria-label="틀린 단어" hidden></ul>
   </div>
 </section>
-<section class="next"></section>
+<section class="routines">
+  <div class="page notes">
+    <h2>틀린 단어</h2>
+    <ul class="missed" aria-label="누적된 틀린 단어"></ul>
+  </div>
+  <div class="page">
+    <h2>가산·불가산<br>명사 암기</h2>
+    <div class="swipe rightward named">
+      <svg width="36" height="56" viewBox="0 0 36 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 4l7 24-7 24"/><path d="M14 4l7 24-7 24"/><path d="M2 4l7 24-7 24"/></svg>
+      <span>틀린 단어 복습</span>
+    </div>
+    <div class="swipe named">
+      <svg width="36" height="56" viewBox="0 0 36 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l-7 24 7 24"/><path d="M22 4l-7 24 7 24"/><path d="M34 4l-7 24 7 24"/></svg>
+      <span>암기 테스트</span>
+    </div>
+  </div>
+  <div class="page start">
+    <h2>몇 개를 암기하실 건가요?</h2>
+    <div class="count" role="listbox" aria-label="테스트할 단어 수" tabindex="0">
+      <div role="option" aria-selected="true">10개</div>
+      <div role="option" aria-selected="false">30개</div>
+      <div role="option" aria-selected="false">50개</div>
+      <div role="option" aria-selected="false">100개</div>
+      <div role="option" aria-selected="false">200개</div>
+      <div role="option" aria-selected="false">336개</div>
+    </div>
+    <div class="swipe">
+      <svg width="36" height="56" viewBox="0 0 36 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l-7 24 7 24"/><path d="M22 4l-7 24 7 24"/><path d="M34 4l-7 24 7 24"/></svg>
+      <span>스크롤 하기</span>
+    </div>
+  </div>
+  <div class="page quiz">
+    <div class="score" aria-live="polite"></div>
+    <h2 aria-live="polite"></h2>
+    <div class="meaning" aria-live="polite"></div>
+    <div class="choices two">
+      <button type="button">가산</button>
+      <button type="button">불가산</button>
+      <div class="stick"><div class="knob"></div></div>
+    </div>
+    <ul class="missed" aria-label="틀린 단어" hidden></ul>
+  </div>
+</section>
 </div>
 <script>
   const app = document.querySelector('.app');
@@ -354,41 +398,6 @@
       screen.style.setProperty('--p', Math.min(Math.max(pos - i, 0), 1));
     });
   }, { passive: true });
-  const routines = document.querySelector('.routines');
-  let pageIndex = 1;
-  routines.addEventListener('scroll', () => {
-    if (!routines.clientWidth) return;
-    pageIndex = Math.round(routines.scrollLeft / routines.clientWidth);
-    const pos = routines.scrollLeft / routines.clientWidth - 1;
-    const clamp = value => Math.min(Math.max(value, 0), 1);
-    const [wrongPage, first, start, page] = routines.children;
-    wrongPage.style.setProperty('--s', 1 - clamp(-pos));
-    first.style.setProperty('--r', clamp(-pos));
-    first.style.setProperty('--q', clamp(pos));
-    start.style.setProperty('--s', 1 - clamp(pos));
-    start.style.setProperty('--q', clamp(pos - 1));
-    page.style.setProperty('--s', 1 - clamp(pos - 1));
-    const visible = pos > 1.02;
-    if (visible && !inQuiz) prepareQuiz();
-    inQuiz = visible;
-  }, { passive: true });
-  // 처음에는 루틴 화면을 보여줌
-  new ResizeObserver(() => {
-    routines.scrollLeft = pageIndex * routines.clientWidth;
-  }).observe(routines);
-  const count = document.querySelector('.count');
-  const paint = () => {
-    const pos = count.scrollTop / 48;
-    [...count.children].forEach((item, i) => {
-      const d = Math.min(Math.max(i - pos, -1.5), 1.5);
-      item.style.setProperty('--d', d);
-      item.style.setProperty('--a', Math.min(Math.abs(d), 1));
-      item.setAttribute('aria-selected', String(i === Math.round(pos)));
-    });
-  };
-  count.addEventListener('scroll', paint, { passive: true });
-  paint();
-
   // 형식별 동사 (1형식~5형식 순서)
   const forms = [
     'work=근무하다, 작동하다, 효과가 있다|apply=지원하다, 신청하다, 적용되다|arrive=도착하다|participate=(행사에) 참가하다|register=등록하다|rise=(가격·수치가) 상승하다|comply=(규정을) 준수하다|respond=응답하다, 대응하다|contribute=기여하다, 기부하다|occur=발생하다|take place=개최되다, 일어나다|depend=~에 달려 있다, 의존하다|specialize=~을 전문으로 하다|focus=집중하다, 중점을 두다|proceed=진행하다, 이동하다|expire=(계약·유효 기간이) 만료되다|deal=(문제를) 처리하다, 다루다|refer=참조하다, 언급하다|enroll=(강좌에) 등록하다|subscribe=(정기) 구독하다|collaborate=협력하다, 공동 작업하다|cooperate=협조하다|result=~을 초래하다, ~에서 비롯되다|account=(비율을) 차지하다, (이유를) 설명하다|consist=~로 구성되다|rely=의존하다, 신뢰하다|happen=발생하다|depart=출발하다|commute=통근하다|fall=(수치가) 하락하다|decline=감소하다, 하락하다|last=지속되다|function=작동하다, 역할을 하다|exist=존재하다|emerge=부상하다, 드러나다|arise=(문제가) 발생하다|retire=퇴직하다, 은퇴하다|resign=사임하다|merge=합병하다|negotiate=협상하다|communicate=의사소통하다|compete=경쟁하다|inquire=문의하다|complain=불만을 제기하다|adhere=(규정을) 준수하다, 고수하다|abide=(규칙을) 따르다|conform=(기준에) 부합하다|engage=참여하다, 종사하다|benefit=혜택을 보다, 이익을 얻다|lead=~로 이어지다|concentrate=집중하다|succeed=성공하다|fluctuate=(가격·수치가) 변동하다|vary=(~에 따라) 다르다, 다양하다|range=(범위가) ~에 이르다|differ=다르다|soar=급등하다|plunge=급락하다|thrive=번창하다|refrain=삼가다|object=반대하다|consent=동의하다|agree=동의하다, 합의하다|correspond=일치하다, 해당하다|interfere=방해하다, 간섭하다|cope=(어려움에) 대처하다|belong=~에 속하다, ~의 소유이다|disappear=사라지다|matter=중요하다|persist=지속되다',
@@ -397,332 +406,400 @@
     'offer=제공하다, 제안하다|give=주다|send=보내다|show=보여주다|tell=알려주다|award=(상·계약을) 수여하다|grant=(허가·권한을) 부여하다|pay=지불하다|bring=가져다주다|charge=(요금을) 청구하다|cost=(비용이) 들게 하다|issue=발급하다, 지급하다|assign=(업무를) 배정하다|email=이메일로 보내다|lend=빌려주다|owe=빚지고 있다|buy=사 주다|guarantee=보장하다|promise=약속하다|teach=가르쳐 주다|hand=건네주다|take=(시간이) 걸리게 하다|deny=(요청한 것을) 거부하다|afford=(기회를) 제공하다|allot=(시간·예산을) 할당하다|quote=(가격·견적을) 알려주다|mail=우편으로 보내다|fax=팩스로 보내다|loan=대여해 주다|sell=팔다|write=(편지를) 써 보내다|wish=(행운을) 빌어 주다',
     'require=~하도록 요구하다|ask=~해 달라고 요청하다|allow=~하도록 허용하다|make=~하게 만들다|encourage=~하도록 권장하다|request=~하도록 요청하다|expect=~할 것으로 예상하다, 기대하다|invite=~하도록 청하다|remind=~할 것을 상기시키다|enable=~할 수 있게 하다|consider=~라고 여기다|help=~하도록 돕다|advise=~하도록 권고하다|find=~라고 알게 되다|permit=~하도록 허가하다|authorize=~할 권한을 부여하다|urge=~하도록 촉구하다|let=~하게 해 주다|want=~하기를 원하다|would like=~해 주기를 바라다|have=~하도록 시키다, ~되게 하다|get=~하도록 하다|keep=~한 상태로 유지하다|leave=~한 상태로 두다|name=~로 지명하다, 임명하다|appoint=~로 임명하다|call=~라고 부르다|elect=~로 선출하다|deem=~라고 간주하다|designate=~로 지정하다|nominate=~후보로 지명하다|persuade=~하도록 설득하다|convince=~하도록 설득하다|instruct=~하도록 지시하다|direct=~하도록 지시하다|prompt=~하도록 촉발하다|cause=~하게 하다, 야기하다|motivate=~하도록 동기를 부여하다|inspire=~하도록 고무하다|entitle=~할 자격을 부여하다|force=~하도록 강요하다|compel=~하지 않을 수 없게 하다|oblige=~할 의무를 지우다|forbid=~하는 것을 금지하다|warn=~하라고 경고하다|intend=~하도록 의도하다|render=~한 상태가 되게 하다|label=~라고 분류하다|see=~하는 것을 보다|hear=~하는 것을 듣다|watch=~하는 것을 지켜보다|notice=~하는 것을 알아차리다',
   ];
-  // 단어 → [{ 형식, 뜻 }]
-  const answers = new Map();
+  // 단어 → [{ 선택지 번호, 표시 이름, 뜻 }]
+  const verbs = new Map();
   forms.forEach((list, i) => list.split('|').forEach(entry => {
     const [name, meaning] = entry.split('=');
-    answers.set(name, [...(answers.get(name) || []), { form: i + 1, meaning }]);
+    verbs.set(name, [...(verbs.get(name) || []), { choice: i, tag: `${i + 1}형식`, meaning }]);
   }));
 
-  const word = document.querySelector('.quiz h2');
-  const meaning = document.querySelector('.meaning');
-  const quizPage = document.querySelector('.quiz');
-  const score = document.querySelector('.score');
-  const missed = quizPage.querySelector('.missed');
-  const notes = document.querySelector('.notes .missed');
-  const choices = document.querySelector('.choices');
-  const buttons = [...choices.querySelectorAll('button')];
-  const stick = choices.querySelector('.stick');
-  const knob = stick.querySelector('.knob');
-  let quiz = null;
-  let inQuiz = false;
-  let timer = 0;
+  // 명사: 불가산, 둘 다(가산 뜻/불가산 뜻), 가산
+  const uncountable = 'access=접근, 이용 권한|accounting=회계|accuracy=정확성|advertising=광고업, 광고 활동|advice=조언|agriculture=농업|apparel=의류|approval=승인|assistance=도움, 지원|attendance=출석, 참석자 수|attention=주의, 관심|availability=이용 가능 여부|awareness=인식|baggage=수하물|banking=은행업|cash=현금|catering=출장 음식 서비스|clothing=의류|commerce=상업|compensation=보상, 보수|compliance=준수|confidence=자신감, 신뢰|consent=동의|cookware=조리 도구|cooperation=협조|correspondence=서신|discretion=재량|diversity=다양성|documentation=증빙 서류|durability=내구성|efficiency=효율성|electricity=전기|employment=고용|energy=에너지|engineering=공학|enthusiasm=열정|entertainment=오락|equipment=장비|evidence=증거|expertise=전문 지식|feedback=의견|financing=자금 조달|flexibility=유연성|flooring=바닥재|footwear=신발류|freight=화물|funding=자금 지원|furniture=가구|guidance=지도, 안내|hardware=하드웨어, 철물|health=건강|housing=주택|information=정보|infrastructure=기반 시설|insurance=보험|integrity=진실성|jewelry=보석류|kitchenware=주방용품|knowledge=지식|leadership=지도력|legislation=법률 제정, 법령|leisure=여가|lighting=조명|loyalty=충성도|luggage=짐, 수하물|machinery=기계류|mail=우편물|maintenance=유지 보수|management=경영, 관리|manufacturing=제조업|marketing=마케팅|merchandise=상품|mileage=주행 거리|money=돈|news=소식|nutrition=영양|overtime=초과 근무|ownership=소유권|packaging=포장재|paperwork=서류 작업|parking=주차|patience=인내심|permission=허가|plumbing=배관|pollution=오염|popularity=인기|postage=우편 요금|praise=칭찬|privacy=사생활|processing=처리, 가공|produce=농산물|productivity=생산성|progress=진전|publicity=홍보, 평판|punctuality=시간 엄수|recognition=인정, 표창|reliability=신뢰성|research=연구|safety=안전|satisfaction=만족|scenery=경치|seating=좌석, 좌석 배치|shipping=배송|software=소프트웨어|stationery=문구류|supervision=감독|support=지원|tourism=관광업|traffic=교통량|training=교육|transit=운송|transportation=교통수단, 운송|tuition=수업료|unemployment=실업|weather=날씨|wildlife=야생 동물';
+  const either = 'activity=개별 활동/활동(상태)|admission=시인, 인정/입장, 입학|agreement=합의서, 계약/동의|application=지원서, 신청서/적용|art=기술, 예술 분야/예술, 미술|authority=당국 (authorities)/권한|benefit=복리 후생 (benefits)/이익|business=업체/사업, 거래|change=변화/거스름돈|company=회사/동행, 함께함|competition=대회/경쟁|condition=조건/상태|consideration=고려 사항/고려|construction=건축물/건설, 공사|convenience=편의 시설/편리|damage=손해 배상금 (damages)/손상, 피해|delivery=배송물/배송|demand=요구/수요|development=새로운 사건, 개발 단지/개발, 발전|difficulty=어려운 문제/어려움|economy=경제/절약|exercise=연습 문제/운동|experience=특정한 체험/경험, 경력|failure=실패작, 실패 사례/실패|food=식품 종류/음식|fuel=연료 종류/연료|glass=유리잔/유리|improvement=개선점/향상|industry=산업(업종)/근면, 공업|interest=관심사/흥미, 이자|inventory=재고 목록/재고|investment=투자금, 투자 대상/투자|language=개별 언어/언어(일반)|law=법률/법(체계)|light=전등/빛|membership=회원권/회원 자격|notice=공고문/통지, 예고|operation=작업, 사업체/가동, 운영|order=주문/순서, 질서|paper=신문, 논문, 서류/종이|payment=지불금/지불|production=제작물, 공연/생산|profit=수익금/이윤|promotion=판촉 행사, 승진 건/홍보, 승진|property=건물, 부동산/재산|purchase=구입품/구매|quality=자질, 특성/품질|reimbursement=환급금/상환|revenue=수입원 (revenues)/수익|room=방/여지, 공간|security=증권 (securities)/보안|service=개별 서비스/서비스, 응대|space=빈자리, 칸/공간|speech=연설/말하기|success=성공작, 성공한 사람/성공|supply=용품 (supplies)/공급|time=번, 시대/시간|trade=직종/무역|use=용도/사용|value=가치관 (values)/가치|work=작품/일, 업무';
+  const countable = 'advertisement=광고|agency=대행사, 기관|agenda=안건|announcement=발표, 공지|appliance=가전제품|applicant=지원자|appointment=약속, 임명|approach=접근법|assignment=과제, 배정 업무|attendee=참석자|award=상|bag=가방|banquet=연회|bill=청구서|bonus=상여금|booking=예약|branch=지점|brand=상표|brochure=안내 책자|budget=예산|building=건물|campaign=캠페인|candidate=후보자|catalog=카탈로그, 목록|certificate=증명서|check=수표, 점검|client=고객, 의뢰인|colleague=동료|comment=의견, 논평|complaint=불만 사항|conference=회의, 학회|contract=계약서|copy=사본, (책) 한 부|cost=비용|coupon=쿠폰|course=강좌|customer=고객|deadline=마감일|degree=학위, 정도|demonstration=시연|department=부서|destination=목적지|detail=세부 사항|device=장치, 기기|discount=할인|division=부서, 부문|document=서류|employee=직원|employer=고용주|estimate=견적(서)|event=행사|exhibition=전시회|facility=시설|fact=사실|factory=공장|fare=운임|feature=특징, 특집 기사|fee=요금, 수수료|flight=항공편|form=양식|fund=기금|gift=선물|goal=목표|guideline=지침|inquiry=문의|institution=기관|interview=면접|invoice=송장, 청구서|itinerary=여행 일정표|job=일자리, 작업|journey=여정|lecture=강의|license=면허증|loan=대출|machine=기계|manager=관리자|manual=설명서|manufacturer=제조업체|measure=조치|meeting=회의|member=회원|method=방법|model=모델|objective=목표|office=사무실|opening=공석, 개업|option=선택 사항|organization=조직, 단체|package=소포, 종합 상품|pamphlet=소책자|parcel=소포|participant=참가자|passenger=승객|permit=허가증|plan=계획|plant=공장, 식물|policy=정책, 보험 증권|position=직위, 일자리|presentation=발표|price=가격|prize=상, 상품|problem=문제|procedure=절차|product=제품|program=프로그램|project=프로젝트|proposal=제안서|qualification=자격 요건|question=질문|quote=견적|raise=급여 인상|receipt=영수증|recommendation=추천, 권고|refund=환불|regulation=규정|report=보고서|representative=직원, 대리인|request=요청|requirement=필요 요건|reservation=예약|resident=주민|response=응답|result=결과|résumé=이력서|route=노선, 경로|rule=규칙|salary=급여|sample=견본|schedule=일정표|seminar=세미나|session=(특정 활동의) 시간, 회의|shipment=배송물|solution=해결책|standard=기준|statement=성명서, 명세서|step=단계, 조치|store=상점|strategy=전략|subscriber=구독자|suggestion=제안|suitcase=여행 가방|supervisor=상사, 감독관|supplier=공급업체|survey=설문 조사|task=업무|ticket=표|tip=조언, 팁|tool=도구|tour=견학, 여행|trip=여행, 출장|vacancy=공석, 빈방|vehicle=차량|venue=행사 장소|visitor=방문객|voucher=상품권, 할인권|wage=임금|warehouse=창고|warranty=품질 보증서|workshop=워크숍';
+  const nouns = new Map();
+  const noun = (meaning, choice) => ({ choice, tag: ['가산', '불가산'][choice], meaning });
+  [uncountable, either, countable].forEach((list, kind) => list.split('|').forEach(entry => {
+    const [name, meaning] = entry.split('=');
+    const parts = meaning.split('/');
+    nouns.set(name, kind === 1 ? [noun(parts[0], 0), noun(parts[1], 1)] : [noun(meaning, kind === 0 ? 1 : 0)]);
+  }));
 
-  function prepareQuiz() {
-    const total = parseInt(count.querySelector('[aria-selected="true"]').textContent, 10);
-    if (quiz && quiz.total === total && quiz.index < total) return;
-    clearTimeout(timer);
-    const words = [...answers.keys()];
-    for (let i = words.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [words[i], words[j]] = [words[j], words[i]];
-    }
-    quiz = { total, words: words.slice(0, total), index: 0, score: 0, missed: [], locked: false };
-    showQuestion();
-  }
-
-  function showQuestion() {
-    const done = quiz.index >= quiz.total;
-    quiz.locked = false;
-    buttons.forEach(button => button.className = '');
-    meaning.textContent = '';
-    score.textContent = done ? '' : `${quiz.index + 1}/${quiz.total}`;
-    quizPage.classList.toggle('finished', done);
-    missed.hidden = !done;
-    if (done) {
-      missed.scrollTop = 0;
-      showMissed();
-    }
-    choices.classList.toggle('done', done);
-    word.classList.toggle('result', done);
-    word.textContent = done
-      ? `${quiz.total}개 중 ${quiz.score}개를 맞히셨습니다.`
-      : quiz.words[quiz.index];
-  }
-
-  // 누적된 틀린 단어 (기기에 저장)
-  const storeKey = 'toeic-routine-wrong';
-  let wrongWords = [];
-  try {
-    wrongWords = JSON.parse(localStorage.getItem(storeKey) || '[]').filter(name => answers.has(name));
-  } catch (error) {
-    wrongWords = [];
-  }
-
-  let remote = null;      // 아티팩트 저장소의 내 문서
-  let pending = [];       // 저장소를 불러오기 전에 생긴 변경
-  let dirty = false;
-  let writing = false;
-
-  function changeWrongWords(change) {
-    wrongWords = change(wrongWords);
-    if (!remote) pending.push(change);
-    saveWrongWords();
-  }
-
-  function saveWrongWords() {
-    try {
-      localStorage.setItem(storeKey, JSON.stringify(wrongWords));
-    } catch (error) {
-      // 기기에 저장할 수 없으면 아티팩트 저장소만 사용
-    }
-    dirty = true;
-    flush();
-  }
-
-  // 한 번에 하나씩 저장
-  async function flush() {
-    if (!remote || writing) return;
-    writing = true;
-    try {
-      while (dirty) {
-        dirty = false;
-        try {
-          await remote.set({ words: wrongWords });
-        } catch (error) {
-          if (error.code !== 'unavailable') throw error;
-          await remote.set({ words: wrongWords }); // 일시적인 오류는 한 번 더 시도
-        }
-      }
-    } catch (error) {
-      dirty = true; // 다음 변경 때 다시 저장
-    }
-    writing = false;
-  }
-
-  async function loadWrongWords() {
-    if (!window.claude) return;
-    try {
-      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-      const id = db && user && await user.id();
-      if (!id) return;
-      const doc = db.collection(`data/users/${id}`).doc('wrong');
-      const snap = await doc.get();
-      if (snap.exists) {
-        const saved = (snap.data().words || []).filter(name => answers.has(name));
-        wrongWords = pending.reduce((words, change) => change(words), saved);
-      }
-      remote = doc;
-      showNotes();
-      if (!snap.exists || pending.length) saveWrongWords();
-      pending = [];
-    } catch (error) {
-      // 불러오지 못하면 기기에 저장된 목록을 사용
-    }
-  }
-
-  // 틀린 단어와 정답 형식 목록
-  function renderList(list, names, removable) {
-    const top = list.scrollTop;
-    const rows = names.map(name => {
-      const row = document.createElement('li');
-      const forms = answers.get(name).map(entry => entry.form).join(', ');
-      [name, `${forms}형식`].forEach(text => {
-        const cell = document.createElement('span');
-        cell.textContent = text;
-        row.append(cell);
-      });
-      if (removable) swipeToRemove(row, name);
-      return row;
-    });
-    if (!rows.length) {
-      const row = document.createElement('li');
-      row.className = 'none';
-      row.textContent = '틀린 단어가 없습니다.';
-      rows.push(row);
-    }
-    list.replaceChildren(...rows);
-    list.scrollTop = top;
-  }
-
-  const showMissed = () => renderList(missed, quiz.missed);
-  const showNotes = () => renderList(notes, wrongWords, true);
-
-  // 틀린 단어 화면에서 단어를 왼쪽이나 오른쪽으로 밀면 삭제
-  function swipeToRemove(row, name) {
-    let from = null;
-    let dx = 0;
-    let sideways = false;
-
-    function begin(point) {
-      from = { x: point.clientX, y: point.clientY };
-      dx = 0;
-      sideways = false;
-      row.classList.remove('back');
-    }
-
-    // 가로로 미는 중이면 true
-    function move(point) {
-      if (!from) return false;
-      const x = point.clientX - from.x;
-      const y = point.clientY - from.y;
-      if (!sideways) {
-        if (!x && !y) return false;
-        if (Math.abs(y) > Math.abs(x)) {
-          from = null; // 세로 움직임은 목록 스크롤
-          return false;
-        }
-        sideways = true;
-      }
-      dx = x;
-      row.style.transform = `translateX(${dx}px)`;
-      row.style.opacity = Math.max(1 - Math.abs(dx) / row.offsetWidth, 0.2);
-      return true;
-    }
-
-    function end(canRemove) {
-      if (!from) return;
-      from = null;
-      row.classList.add('back');
-      if (canRemove && Math.abs(dx) > 60) {
-        row.style.transform = `translateX(${Math.sign(dx) * 110}%)`;
-        row.style.opacity = 0;
-        row.style.pointerEvents = 'none';
-        changeWrongWords(words => words.filter(word => word !== name));
-        setTimeout(showNotes, 200);
-      } else {
-        row.style.transform = '';
-        row.style.opacity = '';
-      }
-    }
-
-    // 터치: 첫 움직임부터 화면 스크롤을 막아야 아이폰에서 밀 수 있음
-    row.addEventListener('touchstart', event => {
-      if (event.touches.length === 1) begin(event.touches[0]);
+  // 루틴 하나의 화면 동작
+  function createRoutine(section, { answers, summary, aimAt, storeKey, docName }) {
+    const routines = section;
+    let pageIndex = 1;
+    routines.addEventListener('scroll', () => {
+      if (!routines.clientWidth) return;
+      pageIndex = Math.round(routines.scrollLeft / routines.clientWidth);
+      const pos = routines.scrollLeft / routines.clientWidth - 1;
+      const clamp = value => Math.min(Math.max(value, 0), 1);
+      const [wrongPage, first, start, page] = routines.children;
+      wrongPage.style.setProperty('--s', 1 - clamp(-pos));
+      first.style.setProperty('--r', clamp(-pos));
+      first.style.setProperty('--q', clamp(pos));
+      start.style.setProperty('--s', 1 - clamp(pos));
+      start.style.setProperty('--q', clamp(pos - 1));
+      page.style.setProperty('--s', 1 - clamp(pos - 1));
+      const visible = pos > 1.02;
+      if (visible && !inQuiz) prepareQuiz();
+      inQuiz = visible;
     }, { passive: true });
-    row.addEventListener('touchmove', event => {
-      if (move(event.touches[0]) && event.cancelable) event.preventDefault();
-    }, { passive: false });
-    row.addEventListener('touchend', () => end(true));
-    row.addEventListener('touchcancel', () => end(false));
+    // 처음에는 루틴 화면을 보여줌
+    new ResizeObserver(() => {
+      routines.scrollLeft = pageIndex * routines.clientWidth;
+    }).observe(routines);
+    const count = section.querySelector('.count');
+    const paint = () => {
+      const pos = count.scrollTop / 48;
+      [...count.children].forEach((item, i) => {
+        const d = Math.min(Math.max(i - pos, -1.5), 1.5);
+        item.style.setProperty('--d', d);
+        item.style.setProperty('--a', Math.min(Math.abs(d), 1));
+        item.setAttribute('aria-selected', String(i === Math.round(pos)));
+      });
+    };
+    count.addEventListener('scroll', paint, { passive: true });
+    paint();
 
-    // 마우스
-    row.addEventListener('pointerdown', event => {
-      if (event.pointerType !== 'mouse') return;
-      row.setPointerCapture(event.pointerId);
-      begin(event);
-    });
-    row.addEventListener('pointermove', event => {
-      if (event.pointerType === 'mouse') move(event);
-    });
-    row.addEventListener('pointerup', event => {
-      if (event.pointerType === 'mouse') end(true);
-    });
-    row.addEventListener('pointercancel', event => {
-      if (event.pointerType === 'mouse') end(false);
-    });
-  }
+    const quizPage = section.querySelector('.quiz');
+    const word = quizPage.querySelector('h2');
+    const meaning = quizPage.querySelector('.meaning');
+    const score = quizPage.querySelector('.score');
+    const missed = quizPage.querySelector('.missed');
+    const notes = section.querySelector('.notes .missed');
+    const choices = section.querySelector('.choices');
+    const buttons = [...choices.querySelectorAll('button')];
+    const stick = choices.querySelector('.stick');
+    const knob = stick.querySelector('.knob');
+    let quiz = null;
+    let inQuiz = false;
+    let timer = 0;
 
-  const answering = () => quiz && !quiz.locked && quiz.index < quiz.total;
-
-  // 번호 선택/해제 (여러 개 가능)
-  function toggle(i) {
-    if (!answering()) return;
-    buttons[i].classList.toggle('picked');
-  }
-
-  // 선택한 번호가 정답과 모두 일치해야 정답
-  function submit() {
-    if (!answering()) return;
-    const picked = buttons.map((button, i) => button.classList.contains('picked') ? i + 1 : 0).filter(Boolean);
-    if (!picked.length) return;
-    quiz.locked = true;
-    const entries = answers.get(quiz.words[quiz.index]);
-    const correct = entries.map(entry => entry.form);
-    const ok = picked.join() === correct.join();
-    if (ok) quiz.score++;
-    else {
-      const name = quiz.words[quiz.index];
-      quiz.missed.push(name);
-      changeWrongWords(words => [name, ...words.filter(word => word !== name)]);
-      showNotes();
+    function prepareQuiz() {
+      const total = parseInt(count.querySelector('[aria-selected="true"]').textContent, 10);
+      if (quiz && quiz.total === total && quiz.index < total) return;
+      clearTimeout(timer);
+      const words = [...answers.keys()];
+      for (let i = words.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [words[i], words[j]] = [words[j], words[i]];
+      }
+      quiz = { total, words: words.slice(0, total), index: 0, score: 0, missed: [], locked: false };
+      showQuestion();
     }
-    buttons.forEach((button, i) => {
-      button.className = correct.includes(i + 1) ? 'right' : picked.includes(i + 1) ? 'wrong' : '';
-    });
-    meaning.textContent = entries.length === 1
-      ? entries[0].meaning
-      : entries.map(entry => `${entry.form}형식 · ${entry.meaning}`).join('\n');
-    timer = setTimeout(() => { quiz.index++; showQuestion(); }, ok ? 1800 : 2800);
-  }
 
-  buttons.forEach((button, i) => button.addEventListener('click', () => {
-    if (!answering()) return;
-    button.classList.add('picked');
-    button.blur();
-    submit();
-  }));
+    function showQuestion() {
+      const done = quiz.index >= quiz.total;
+      quiz.locked = false;
+      buttons.forEach(button => button.className = '');
+      meaning.textContent = '';
+      score.textContent = done ? '' : `${quiz.index + 1}/${quiz.total}`;
+      quizPage.classList.toggle('finished', done);
+      missed.hidden = !done;
+      if (done) {
+        missed.scrollTop = 0;
+        showMissed();
+      }
+      choices.classList.toggle('done', done);
+      word.classList.toggle('result', done);
+      word.textContent = done
+        ? `${quiz.total}개 중 ${quiz.score}개를 맞히셨습니다.`
+        : quiz.words[quiz.index];
+    }
 
-  // 조이스틱: 번호 쪽으로 밀었다 놓으면 바로 채점
-  // 여러 개는 번호로 밀었다가 가운데로 돌아오면 담기고, 마지막 번호에서 놓으면 채점
-  let held = null;
-  let aim = -1;
+    // 누적된 틀린 단어 (기기에 저장)
+    let wrongWords = [];
+    try {
+      wrongWords = JSON.parse(localStorage.getItem(storeKey) || '[]').filter(name => answers.has(name));
+    } catch (error) {
+      wrongWords = [];
+    }
 
-  function setAim(next) {
-    aim = next;
-    buttons.forEach((button, i) => button.classList.toggle('aim', i === aim));
-  }
+    let remote = null;      // 아티팩트 저장소의 내 문서
+    let pending = [];       // 저장소를 불러오기 전에 생긴 변경
+    let dirty = false;
+    let writing = false;
 
-  function moveStick(event) {
-    if (event.pointerId !== held) return;
-    const box = stick.getBoundingClientRect();
-    const dx = event.clientX - (box.left + box.width / 2);
-    const dy = event.clientY - (box.top + box.height / 2);
-    const distance = Math.hypot(dx, dy);
-    const scale = distance > 36 ? 36 / distance : 1;
-    knob.style.transform = `translate(${dx * scale}px, ${dy * scale}px)`;
-    const angle = Math.atan2(-dy, dx) * 180 / Math.PI;
-    if (distance < 16) {
-      if (aim >= 0) toggle(aim);
+    function changeWrongWords(change) {
+      wrongWords = change(wrongWords);
+      if (!remote) pending.push(change);
+      saveWrongWords();
+    }
+
+    function saveWrongWords() {
+      try {
+        localStorage.setItem(storeKey, JSON.stringify(wrongWords));
+      } catch (error) {
+        // 기기에 저장할 수 없으면 아티팩트 저장소만 사용
+      }
+      dirty = true;
+      flush();
+    }
+
+    // 한 번에 하나씩 저장
+    async function flush() {
+      if (!remote || writing) return;
+      writing = true;
+      try {
+        while (dirty) {
+          dirty = false;
+          try {
+            await remote.set({ words: wrongWords });
+          } catch (error) {
+            if (error.code !== 'unavailable') throw error;
+            await remote.set({ words: wrongWords }); // 일시적인 오류는 한 번 더 시도
+          }
+        }
+      } catch (error) {
+        dirty = true; // 다음 변경 때 다시 저장
+      }
+      writing = false;
+    }
+
+    async function loadWrongWords() {
+      if (!window.claude) return;
+      try {
+        const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+        const id = db && user && await user.id();
+        if (!id) return;
+        const doc = db.collection(`data/users/${id}`).doc(docName);
+        const snap = await doc.get();
+        if (snap.exists) {
+          const saved = (snap.data().words || []).filter(name => answers.has(name));
+          wrongWords = pending.reduce((words, change) => change(words), saved);
+        }
+        remote = doc;
+        showNotes();
+        if (!snap.exists || pending.length) saveWrongWords();
+        pending = [];
+      } catch (error) {
+        // 불러오지 못하면 기기에 저장된 목록을 사용
+      }
+    }
+
+    // 틀린 단어와 정답 형식 목록
+    function renderList(list, names, removable) {
+      const top = list.scrollTop;
+      const rows = names.map(name => {
+        const row = document.createElement('li');
+        [name, summary(answers.get(name))].forEach(text => {
+          const cell = document.createElement('span');
+          cell.textContent = text;
+          row.append(cell);
+        });
+        if (removable) swipeToRemove(row, name);
+        return row;
+      });
+      if (!rows.length) {
+        const row = document.createElement('li');
+        row.className = 'none';
+        row.textContent = '틀린 단어가 없습니다.';
+        rows.push(row);
+      }
+      list.replaceChildren(...rows);
+      list.scrollTop = top;
+    }
+
+    const showMissed = () => renderList(missed, quiz.missed);
+    const showNotes = () => renderList(notes, wrongWords, true);
+
+    // 틀린 단어 화면에서 단어를 왼쪽이나 오른쪽으로 밀면 삭제
+    function swipeToRemove(row, name) {
+      let from = null;
+      let dx = 0;
+      let sideways = false;
+
+      function begin(point) {
+        from = { x: point.clientX, y: point.clientY };
+        dx = 0;
+        sideways = false;
+        row.classList.remove('back');
+      }
+
+      // 가로로 미는 중이면 true
+      function move(point) {
+        if (!from) return false;
+        const x = point.clientX - from.x;
+        const y = point.clientY - from.y;
+        if (!sideways) {
+          if (!x && !y) return false;
+          if (Math.abs(y) > Math.abs(x)) {
+            from = null; // 세로 움직임은 목록 스크롤
+            return false;
+          }
+          sideways = true;
+        }
+        dx = x;
+        row.style.transform = `translateX(${dx}px)`;
+        row.style.opacity = Math.max(1 - Math.abs(dx) / row.offsetWidth, 0.2);
+        return true;
+      }
+
+      function end(canRemove) {
+        if (!from) return;
+        from = null;
+        row.classList.add('back');
+        if (canRemove && Math.abs(dx) > 60) {
+          row.style.transform = `translateX(${Math.sign(dx) * 110}%)`;
+          row.style.opacity = 0;
+          row.style.pointerEvents = 'none';
+          changeWrongWords(words => words.filter(word => word !== name));
+          setTimeout(showNotes, 200);
+        } else {
+          row.style.transform = '';
+          row.style.opacity = '';
+        }
+      }
+
+      // 터치: 첫 움직임부터 화면 스크롤을 막아야 아이폰에서 밀 수 있음
+      row.addEventListener('touchstart', event => {
+        if (event.touches.length === 1) begin(event.touches[0]);
+      }, { passive: true });
+      row.addEventListener('touchmove', event => {
+        if (move(event.touches[0]) && event.cancelable) event.preventDefault();
+      }, { passive: false });
+      row.addEventListener('touchend', () => end(true));
+      row.addEventListener('touchcancel', () => end(false));
+
+      // 마우스
+      row.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'mouse') return;
+        row.setPointerCapture(event.pointerId);
+        begin(event);
+      });
+      row.addEventListener('pointermove', event => {
+        if (event.pointerType === 'mouse') move(event);
+      });
+      row.addEventListener('pointerup', event => {
+        if (event.pointerType === 'mouse') end(true);
+      });
+      row.addEventListener('pointercancel', event => {
+        if (event.pointerType === 'mouse') end(false);
+      });
+    }
+
+    const answering = () => quiz && !quiz.locked && quiz.index < quiz.total;
+
+    // 선택/해제 (여러 개 가능)
+    function toggle(i) {
+      if (!answering()) return;
+      buttons[i].classList.toggle('picked');
+    }
+
+    // 선택한 번호가 정답과 모두 일치해야 정답
+    function submit() {
+      if (!answering()) return;
+      const picked = buttons.map((button, i) => button.classList.contains('picked') ? i : -1).filter(i => i >= 0);
+      if (!picked.length) return;
+      quiz.locked = true;
+      const entries = answers.get(quiz.words[quiz.index]);
+      const correct = entries.map(entry => entry.choice);
+      const ok = picked.join() === correct.join();
+      if (ok) quiz.score++;
+      else {
+        const name = quiz.words[quiz.index];
+        quiz.missed.push(name);
+        changeWrongWords(words => [name, ...words.filter(word => word !== name)]);
+        showNotes();
+      }
+      buttons.forEach((button, i) => {
+        button.className = correct.includes(i) ? 'right' : picked.includes(i) ? 'wrong' : '';
+      });
+      meaning.textContent = entries.length === 1
+        ? entries[0].meaning
+        : entries.map(entry => `${entry.tag} · ${entry.meaning}`).join('\n');
+      timer = setTimeout(() => { quiz.index++; showQuestion(); }, ok ? 1800 : 2800);
+    }
+
+    buttons.forEach((button, i) => button.addEventListener('click', () => {
+      if (!answering()) return;
+      button.classList.add('picked');
+      button.blur();
+      submit();
+    }));
+
+    // 조이스틱: 번호 쪽으로 밀었다 놓으면 바로 채점
+    // 여러 개는 번호로 밀었다가 가운데로 돌아오면 담기고, 마지막 번호에서 놓으면 채점
+    let held = null;
+    let aim = -1;
+
+    function setAim(next) {
+      aim = next;
+      buttons.forEach((button, i) => button.classList.toggle('aim', i === aim));
+    }
+
+    function moveStick(event) {
+      if (event.pointerId !== held) return;
+      const box = stick.getBoundingClientRect();
+      const dx = event.clientX - (box.left + box.width / 2);
+      const dy = event.clientY - (box.top + box.height / 2);
+      const distance = Math.hypot(dx, dy);
+      const scale = distance > 36 ? 36 / distance : 1;
+      knob.style.transform = `translate(${dx * scale}px, ${dy * scale}px)`;
+      const angle = Math.atan2(-dy, dx) * 180 / Math.PI;
+      if (distance < 16) {
+        if (aim >= 0) toggle(aim);
+        setAim(-1);
+      } else if (distance > 24) {
+        setAim(answering() ? aimAt(angle) : -1);
+      }
+    }
+
+    function releaseStick(event, select) {
+      if (event.pointerId !== held) return;
+      held = null;
+      stick.classList.remove('held');
+      knob.style.transform = '';
+      const picked = aim;
       setAim(-1);
-    } else if (distance > 24) {
-      const pointing = angle > -22.5 || angle < -157.5;
+      if (!answering()) return;
+      if (!select) {
+        buttons.forEach(button => button.classList.remove('picked'));
+        return;
+      }
+      if (picked >= 0) buttons[picked].classList.add('picked');
+      submit();
+    }
+
+    stick.addEventListener('pointerdown', event => {
+      if (held !== null || !quiz || quiz.locked) return;
+      held = event.pointerId;
+      stick.setPointerCapture(held);
+      stick.classList.add('held');
+      moveStick(event);
+    });
+    stick.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
+    stick.addEventListener('contextmenu', event => event.preventDefault());
+    stick.addEventListener('pointermove', moveStick);
+    stick.addEventListener('pointerup', event => releaseStick(event, true));
+    stick.addEventListener('pointercancel', event => releaseStick(event, false));
+
+    showNotes();
+    loadWrongWords();
+  }
+
+  const [verbSection, nounSection] = document.querySelectorAll('.routines');
+  createRoutine(verbSection, {
+    answers: verbs,
+    summary: entries => `${entries.map(entry => entry.choice + 1).join(', ')}형식`,
+    // 위쪽 반원: 왼쪽부터 1~5
+    aimAt: angle => {
+      if (angle <= -22.5 && angle >= -157.5) return -1;
       const folded = angle < -90 ? 180 : Math.max(angle, 0);
-      setAim(pointing && answering() ? Math.round((180 - folded) / 45) : -1);
-    }
-  }
-
-  function releaseStick(event, select) {
-    if (event.pointerId !== held) return;
-    held = null;
-    stick.classList.remove('held');
-    knob.style.transform = '';
-    const picked = aim;
-    setAim(-1);
-    if (!answering()) return;
-    if (!select) {
-      buttons.forEach(button => button.classList.remove('picked'));
-      return;
-    }
-    if (picked >= 0) buttons[picked].classList.add('picked');
-    submit();
-  }
-
-  stick.addEventListener('pointerdown', event => {
-    if (held !== null || !quiz || quiz.locked) return;
-    held = event.pointerId;
-    stick.setPointerCapture(held);
-    stick.classList.add('held');
-    moveStick(event);
+      return Math.round((180 - folded) / 45);
+    },
+    storeKey: 'toeic-routine-wrong',
+    docName: 'wrong'
   });
-  stick.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
-  stick.addEventListener('contextmenu', event => event.preventDefault());
-  stick.addEventListener('pointermove', moveStick);
-  stick.addEventListener('pointerup', event => releaseStick(event, true));
-  stick.addEventListener('pointercancel', event => releaseStick(event, false));
-
-  showNotes();
-  loadWrongWords();
+  createRoutine(nounSection, {
+    answers: nouns,
+    summary: entries => entries.map(entry => entry.tag).join(', '),
+    // 왼쪽은 가산, 오른쪽은 불가산 (바로 위아래는 제외)
+    aimAt: angle => Math.abs(Math.abs(angle) - 90) < 20 ? -1 : Math.abs(angle) > 90 ? 0 : 1,
+    storeKey: 'toeic-routine-wrong-nouns',
+    docName: 'wrong-nouns'
+  });
 </script>
 </body>
 </html>
