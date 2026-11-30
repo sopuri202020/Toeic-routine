@@ -176,6 +176,7 @@
   }
   .choices button {
     position: absolute;
+    z-index: 1;
     transition: transform 0.12s;
     width: 52px;
     height: 52px;
@@ -191,6 +192,9 @@
   }
   .choices button.right { background: #30d158; border-color: #30d158; color: #000; }
   .choices button.wrong { background: #ff453a; border-color: #ff453a; color: #000; }
+  /* 고르지 않은 정답: 점선 테두리 */
+  .choices button.skipped { border: 2px dashed #30d158; color: #30d158; }
+  .quiz .score.bad { color: #ff453a; font-weight: 700; }
   .choices.done, .quiz.finished .meaning, .quiz.finished .score, .quiz.finished .choices { display: none; }
   .score {
     color: #8e8e93;
@@ -235,8 +239,13 @@
   .choices button:nth-of-type(4) { left: 193px; top: 35px; }
   .choices button:nth-of-type(5) { left: 226px; top: 114px; }
   .choices button.picked { background: #fff; border-color: #fff; color: #000; }
-  .choices button.aim { border-color: #fff; transform: scale(1.2); }
-  .choices button.aim:not(.picked) { background: #2c2c2e; }
+  .choices button.aim { transform: scale(1.2); }
+  /* 아래 루틴 안내: 위쪽 화살표일수록 먼저 빠짐 */
+  .scroll.more { pointer-events: none; }
+  .scroll.more svg { overflow: visible; transform: translate(calc(var(--r, 0) * 224px - var(--q, 0) * 224px), calc(var(--e, 0) * 192px - var(--p, 0) * 16px)); }
+  .scroll.more path:nth-child(1) { transform: translateY(calc(var(--p, 0) * -44px)); }
+  .scroll.more path:nth-child(2) { transform: translateY(calc(var(--p, 0) * -18px)); }
+  .scroll.more span { transform: translate(calc(var(--r, 0) * 224px - var(--q, 0) * 224px), calc(var(--e, 0) * 224px)); }
   .choices.two button { top: 104px; width: 72px; height: 72px; font-size: 17px; }
   .choices.two button:nth-of-type(1) { left: 0; }
   .choices.two button:nth-of-type(2) { left: 208px; }
@@ -312,6 +321,10 @@
     <div class="swipe named">
       <svg width="36" height="56" viewBox="0 0 36 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l-7 24 7 24"/><path d="M22 4l-7 24 7 24"/><path d="M34 4l-7 24 7 24"/></svg>
       <span>암기 테스트</span>
+    </div>
+    <div class="scroll more">
+      <svg width="56" height="36" viewBox="0 0 56 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l24-7 24 7"/><path d="M4 22l24-7 24 7"/><path d="M4 34l24-7 24 7"/></svg>
+      <span>스크롤 하기</span>
     </div>
   </div>
   <div class="page start">
@@ -425,8 +438,68 @@
     nouns.set(name, kind === 1 ? [noun(parts[0], 0), noun(parts[1], 1)] : [noun(meaning, kind === 0 ? 1 : 0)]);
   }));
 
+  // 정답·오답 효과음
+  // 오디오 하나로 재생하고, 매번 파일의 처음부터 틀어서 소리가 빠지지 않게 함
+  // 소리 뒤에는 긴 무음을 붙여, 다음 문제까지 에어팟 연결이 유지되게 함
+  function makeSound(tones, triangle) {
+    const rate = 22050;
+    const total = rate * 30;
+    const view = new DataView(new ArrayBuffer(44 + total * 2));
+    const text = (at, value) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+    text(0, 'RIFF'); view.setUint32(4, 36 + total * 2, true); text(8, 'WAVE');
+    text(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    text(36, 'data'); view.setUint32(40, total * 2, true);
+    // [주파수, 시작, 길이] 짧게 커졌다가 서서히 작아지는 음
+    tones.forEach(([frequency, delay, length]) => {
+      const first = Math.round((0.05 + delay) * rate);
+      for (let i = 0; i < length * rate; i++) {
+        const t = i / rate;
+        const wave = Math.sin(2 * Math.PI * frequency * t);
+        const shaped = triangle ? (2 / Math.PI) * Math.asin(wave) : wave;
+        const level = t < 0.01 ? t / 0.01 : Math.pow(0.001, (t - 0.01) / (length - 0.01));
+        const offset = 44 + (first + i) * 2;
+        const value = view.getInt16(offset, true) / 32767 + shaped * level * 0.6;
+        view.setInt16(offset, Math.max(-1, Math.min(1, value)) * 32767, true);
+      }
+    });
+    return URL.createObjectURL(new Blob([view], { type: 'audio/wav' }));
+  }
+  // 정답은 올라가는 맑은 소리, 오답은 내려가는 낮은 소리
+  const sounds = {
+    right: makeSound([[880, 0, 0.18], [1318.5, 0.12, 0.4]], false),
+    wrong: makeSound([[233, 0, 0.2], [175, 0.18, 0.4]], true),
+    silent: makeSound([], false)
+  };
+  const soundPlayer = new Audio();
+  soundPlayer.preload = 'auto';
+
+  function play() {
+    soundPlayer.play().catch(() => {});
+  }
+
+  // 아이폰은 화면을 만진 순간에만 재생을 시작할 수 있음
+  ['touchend', 'click', 'keydown'].forEach(type => window.addEventListener(type, event => {
+    if (!event.target.closest || !event.target.closest('.quiz') || !soundPlayer.paused) return;
+    if (!soundPlayer.src || soundPlayer.ended) soundPlayer.src = sounds.silent;
+    play();
+  }, true));
+
+  // 화면을 벗어나면 정지
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    soundPlayer.pause();
+    soundPlayer.removeAttribute('src');
+    soundPlayer.load();
+  });
+
+  function playSound(ok) {
+    soundPlayer.src = ok ? sounds.right : sounds.wrong;
+    play();
+  }
+
   // 루틴 하나의 화면 동작
-  function createRoutine(section, { answers, summary, aimAt, storeKey, docName }) {
+  function createRoutine(section, { answers, summary, storeKey, docName }) {
     const routines = section;
     let pageIndex = 1;
     routines.addEventListener('scroll', () => {
@@ -445,6 +518,27 @@
       if (visible && !inQuiz) prepareQuiz();
       inQuiz = visible;
     }, { passive: true });
+    // 위아래 스와이프는 루틴 제목 화면에서만 가능
+    // (화면 설정은 바꾸지 않고, 다른 화면에서 시작한 세로 손짓만 막음)
+    let touch = null;
+    routines.addEventListener('touchstart', event => {
+      const point = event.touches[0];
+      touch = { x: point.clientX, y: point.clientY, vertical: null };
+    }, { passive: true });
+    routines.addEventListener('touchmove', event => {
+      if (!touch) return;
+      if (touch.vertical === null) {
+        const x = Math.abs(event.touches[0].clientX - touch.x);
+        const y = Math.abs(event.touches[0].clientY - touch.y);
+        if (!x && !y) return;
+        const away = Math.abs(routines.scrollLeft / routines.clientWidth - 1) > 0.1;
+        // 숫자 선택과 긴 목록은 위아래로 움직일 수 있어야 함
+        const inner = event.target.closest('.count, .missed');
+        const scrollable = inner && inner.scrollHeight > inner.clientHeight + 1;
+        touch.vertical = away && !scrollable && y > x;
+      }
+      if (touch.vertical && event.cancelable) event.preventDefault();
+    }, { passive: false });
     // 처음에는 루틴 화면을 보여줌
     new ResizeObserver(() => {
       routines.scrollLeft = pageIndex * routines.clientWidth;
@@ -495,6 +589,7 @@
       buttons.forEach(button => button.className = '');
       meaning.textContent = '';
       score.textContent = done ? '' : `${quiz.index + 1}/${quiz.total}`;
+      score.classList.remove('bad');
       quizPage.classList.toggle('finished', done);
       missed.hidden = !done;
       if (done) {
@@ -696,6 +791,7 @@
       const entries = answers.get(quiz.words[quiz.index]);
       const correct = entries.map(entry => entry.choice);
       const ok = picked.join() === correct.join();
+      playSound(ok);
       if (ok) quiz.score++;
       else {
         const name = quiz.words[quiz.index];
@@ -704,8 +800,13 @@
         showNotes();
       }
       buttons.forEach((button, i) => {
-        button.className = correct.includes(i) ? 'right' : picked.includes(i) ? 'wrong' : '';
+        button.className = !correct.includes(i) ? (picked.includes(i) ? 'wrong' : '')
+          : picked.includes(i) ? 'right' : 'skipped';
       });
+      if (!ok) {
+        score.textContent += ' · 틀렸습니다';
+        score.classList.add('bad');
+      }
       meaning.textContent = entries.length === 1
         ? entries[0].meaning
         : entries.map(entry => `${entry.tag} · ${entry.meaning}`).join('\n');
@@ -719,8 +820,7 @@
       submit();
     }));
 
-    // 조이스틱: 번호 쪽으로 밀었다 놓으면 바로 채점
-    // 여러 개는 번호로 밀었다가 가운데로 돌아오면 담기고, 마지막 번호에서 놓으면 채점
+    // 조이스틱: 버튼까지 밀면 선택, 다시 밀면 취소. 손을 떼면 선택한 보기로 채점
     let held = null;
     let aim = -1;
 
@@ -729,21 +829,30 @@
       buttons.forEach((button, i) => button.classList.toggle('aim', i === aim));
     }
 
+    // 손잡이는 버튼까지 따라가고, 거의 도달했을 때만 선택 ↔ 취소
     function moveStick(event) {
       if (event.pointerId !== held) return;
       const box = stick.getBoundingClientRect();
       const dx = event.clientX - (box.left + box.width / 2);
       const dy = event.clientY - (box.top + box.height / 2);
+      // 스틱 중심에서 각 버튼 중심까지의 위치
+      const targets = buttons.map(button => ({
+        x: button.offsetLeft + button.offsetWidth / 2 - (stick.offsetLeft + stick.offsetWidth / 2),
+        y: button.offsetTop + button.offsetHeight / 2 - (stick.offsetTop + stick.offsetHeight / 2)
+      }));
+      const reach = Math.max(...targets.map(target => Math.hypot(target.x, target.y)));
       const distance = Math.hypot(dx, dy);
-      const scale = distance > 36 ? 36 / distance : 1;
-      knob.style.transform = `translate(${dx * scale}px, ${dy * scale}px)`;
-      const angle = Math.atan2(-dy, dx) * 180 / Math.PI;
-      if (distance < 16) {
-        if (aim >= 0) toggle(aim);
-        setAim(-1);
-      } else if (distance > 24) {
-        setAim(answering() ? aimAt(angle) : -1);
-      }
+      const scale = distance > reach ? reach / distance : 1;
+      const x = dx * scale;
+      const y = dy * scale;
+      knob.style.transform = `translate(${x}px, ${y}px)`;
+      if (!answering()) return;
+      const gap = i => Math.hypot(x - targets[i].x, y - targets[i].y);
+      // 조금 흔들려도 반복 선택되지 않도록, 충분히 떨어진 뒤에 해제
+      if (aim >= 0 && gap(aim) <= 40) return;
+      const next = targets.findIndex((target, i) => gap(i) <= 22);
+      setAim(next);
+      if (next >= 0) toggle(next);
     }
 
     function releaseStick(event, select) {
@@ -751,14 +860,12 @@
       held = null;
       stick.classList.remove('held');
       knob.style.transform = '';
-      const picked = aim;
       setAim(-1);
       if (!answering()) return;
       if (!select) {
         buttons.forEach(button => button.classList.remove('picked'));
         return;
       }
-      if (picked >= 0) buttons[picked].classList.add('picked');
       submit();
     }
 
@@ -783,20 +890,12 @@
   createRoutine(verbSection, {
     answers: verbs,
     summary: entries => `${entries.map(entry => entry.choice + 1).join(', ')}형식`,
-    // 위쪽 반원: 왼쪽부터 1~5
-    aimAt: angle => {
-      if (angle <= -22.5 && angle >= -157.5) return -1;
-      const folded = angle < -90 ? 180 : Math.max(angle, 0);
-      return Math.round((180 - folded) / 45);
-    },
     storeKey: 'toeic-routine-wrong',
     docName: 'wrong'
   });
   createRoutine(nounSection, {
     answers: nouns,
     summary: entries => entries.map(entry => entry.tag).join(', '),
-    // 왼쪽은 가산, 오른쪽은 불가산 (바로 위아래는 제외)
-    aimAt: angle => Math.abs(Math.abs(angle) - 90) < 20 ? -1 : Math.abs(angle) > 90 ? 0 : 1,
     storeKey: 'toeic-routine-wrong-nouns',
     docName: 'wrong-nouns'
   });
